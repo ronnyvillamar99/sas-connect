@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sas-connect"
+version = "1.0.0"
+description = "SAS Connect SDK — connect any Python app to SAS Platform: access checks, service cut/resume, heartbeat and signed webhooks"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "SAS Connect contributors" }]
+keywords = ["sas", "billing", "subscriptions", "saas", "webhooks"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Libraries",
+]
+# stdlib-only by design: works everywhere without extra dependencies
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/your-org/sas-connect"
+Documentation = "https://github.com/your-org/sas-connect/blob/main/docs/API.md"
+
+[tool.setuptools.packages.find]
+include = ["sas_connect*"]

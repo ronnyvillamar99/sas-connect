@@ -1,0 +1,14 @@
+{
+  "name": "sas-connect-example-express",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "sas-connect": "file:../../sdks/js"
+  }
+}

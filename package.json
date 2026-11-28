@@ -1,0 +1,16 @@
+{
+  "name": "sas-connect-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SAS Connect — agent + SDKs to connect any application to SAS Platform",
+  "license": "MIT",
+  "workspaces": [
+    "agent",
+    "sdks/js"
+  ],
+  "scripts": {
+    "build": "npm run build -w agent && npm run build -w sas-connect",
+    "typecheck": "npm run typecheck -w agent && npm run typecheck -w sas-connect",
+    "dev": "npm run dev -w agent"
+  }
+}

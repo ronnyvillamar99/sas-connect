@@ -1,0 +1,9 @@
+{
+  "name": "sas-connect-example-plain-node",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "start": "node index.js"
+  }
+}
