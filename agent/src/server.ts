@@ -134,6 +134,24 @@ const routes: Route[] = [
   route("GET", "/v1/businesses/:identifier", async (_req, res, params) => {
     send(res, 200, await platform.business(params.identifier));
   }),
+  route("POST", "/v1/businesses/sync", async (req, res) => {
+    const body = await readJson(req);
+    const businesses = Array.isArray(body.businesses) ? body.businesses : [];
+    if (businesses.length === 0) {
+      send(res, 400, {
+        error: { code: "bad_request", message: "businesses[] is required (1-1000 rows)" },
+      });
+      return;
+    }
+    if (businesses.length > 1000) {
+      send(res, 413, {
+        error: { code: "payload_too_large", message: "Send at most 1000 businesses per call — chunk the list" },
+      });
+      return;
+    }
+    const prune = body.prune === true;
+    send(res, 200, await platform.syncBusinesses(businesses, prune));
+  }),
   route("POST", "/v1/businesses/:identifier/suspend", async (req, res, params) => {
     const body = await readJson(req);
     const reason = typeof body.reason === "string" ? body.reason : "Requested via SAS Agent";

@@ -112,6 +112,14 @@ export class PlatformClient {
     return this.call<Record<string, unknown>>("GET", `/businesses/${encodeURIComponent(identifier)}`);
   }
 
+  /** Bulk-push the app's business list (upsert by externalId). */
+  syncBusinesses(businesses: unknown[], prune?: boolean) {
+    return this.call<Record<string, unknown>>("POST", "/businesses/sync", {
+      businesses,
+      ...(prune !== undefined ? { prune } : {}),
+    });
+  }
+
   client(identifier: string) {
     return this.call<Record<string, unknown>>("GET", `/clients/${encodeURIComponent(identifier)}`);
   }

@@ -15,7 +15,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 DEFAULT_BASE_URL = "http://localhost:4000"
 DEFAULT_TIMEOUT = 10.0
@@ -132,6 +132,21 @@ class SasClient:
         """Full profile of ONE business by your code, RUC, email or SAS id:
         identity + plan + subscription status + recent invoices."""
         return self._request("GET", f"/businesses/{urllib.parse.quote(identifier)}")
+
+    def sync_businesses(
+        self, businesses: List[Dict[str, Any]], prune: bool = False
+    ) -> Dict[str, Any]:
+        """Bulk-push YOUR business list (upsert keyed by ``externalId``).
+
+        Each row needs at least ``externalId`` (your UUID/ULID/code, ≤128
+        chars), ``businessName`` and ``rucOrCedula``. Rows are validated
+        individually — check ``errors[]`` in the response (partial success).
+        ``prune=True`` marks synced-but-absent businesses as inactive.
+        Max 1000 rows per call; chunk larger lists.
+        """
+        return self._request(
+            "POST", "/businesses/sync", {"businesses": businesses, "prune": prune}
+        )
 
     def suspend_business(
         self, identifier: str, reason: Optional[str] = None
@@ -264,6 +279,14 @@ class SasAgentClient:
 
     def business(self, identifier: str) -> Dict[str, Any]:
         return self._request("GET", f"/v1/businesses/{urllib.parse.quote(identifier)}")
+
+    def sync_businesses(
+        self, businesses: List[Dict[str, Any]], prune: bool = False
+    ) -> Dict[str, Any]:
+        """Bulk-push YOUR business list through the local agent."""
+        return self._request(
+            "POST", "/v1/businesses/sync", {"businesses": businesses, "prune": prune}
+        )
 
     def suspend_business(
         self, identifier: str, reason: Optional[str] = None

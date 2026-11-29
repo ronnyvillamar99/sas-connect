@@ -89,7 +89,8 @@ if not agent.has_access("1792145876001"):
 | `has_access(identifier)` | Solo `True`/`False` |
 | `businesses(search=None, status=None)` | **Tus negocios** con `businessId`, `subscriptionId`, plan, estado y acceso |
 | `business(identifier)` | Perfil de un negocio: identidad + plan + suscripciones + facturas |
-| `suspend_business(identifier, reason=None)` | **Corte por tu código de negocio** |
+| `sync_businesses(rows, prune=False)` | **Bulk upsert** de tu lista (clave `externalId` = tu UUID/ULID, ≤1000/call, idempotente, éxito parcial con `errors[]`) |
+| `suspend_business(identifier, reason=None)` | **Corte por tu código de negocio** (UUID o `NEG-…`) |
 | `resume_business(identifier)` | Reanudación por tu código |
 | `client(identifier)` | Ficha del cliente + suscripciones + facturas |
 | `clients(search=None)` | Clientes suscritos a tu app |
@@ -113,12 +114,37 @@ from flask import redirect, request
 
 @app.get("/cliente")
 def cliente():
-    codigo = request.args.get("negocio", "")
+    codigo = request.args.get("negocio", "")   # tu UUID o código
     access = sas.check_access(codigo)
     if not access["allowed"]:
         # tu portal de pagos / página de suspensión, con retorno
         return redirect(f"/suspendido?business={access.get('clientId','')}&return={request.full_path}")
     return f"Hola {access['clientName']} — plan {access['plan']}"
+```
+
+### Ejemplo: sincronizar la lista de negocios (upsert)
+
+```python
+result = sas.sync_businesses([
+    {"externalId": "550e8400-e29b-41d4-a716-446655440001",   # tu UUID
+     "businessName": "Ferretería El Tornillo S.A.",
+     "rucOrCedula": "1712345678001",
+     "address": "Av. República E7-12", "postalCode": "170135", "city": "Quito"},
+])
+print(result["created"], result["updated"], result["errors"])  # idempotente
+```
+
+Y al recibir el webhook `businesses.sync_requested`:
+
+```python
+@app.post("/webhooks/sas")
+def webhook():
+    event = verify_webhook(request.get_data(), request.headers, SECRET)
+    if event is None:
+        return "invalid", 401
+    if event["event"] == "businesses.sync_requested":
+        sas.sync_businesses(cargar_mis_negocios())   # responde con tu lista
+    return "", 200
 ```
 
 ## Tests

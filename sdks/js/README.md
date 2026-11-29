@@ -36,9 +36,10 @@ if (!access.allowed) {
 
 | Método | Descripción |
 |---|---|
-| `checkAccess(id, planCode?)` | Decisión completa de acceso (acepta tu código `NEG-…`) |
+| `checkAccess(id, planCode?)` | Decisión completa de acceso (acepta tu código/UUID `550e8400-…` o `NEG-…`) |
 | `businesses({search?, status?})` | **Tus negocios** con `businessId`, `subscriptionId`, plan y estado |
 | `business(id)` | Perfil de un negocio: identidad, plan, suscripciones, facturas |
+| `syncBusinesses(rows, {prune?})` | **Bulk upsert** de tu lista (clave `externalId`, ≤1000/call, idempotente) |
 | `suspendBusiness(id, reason?)` | **Corte por tu código de negocio** |
 | `resumeBusiness(id)` | Reanudación por tu código |
 | `client(id)` / `clients(search?)` | Ficha y lista de clientes |
@@ -122,9 +123,25 @@ if (url) return res.redirect(url); // null = puede acceder
 
 ```ts
 const { items, total } = await sas.businesses();          // lista con tus IDs
-const info = await sas.business("NEG-1042");              // perfil + plan + facturas
-await sas.suspendBusiness("NEG-1042", "No pago");         // corte por código
-await sas.resumeBusiness("NEG-1042");                     // reanudación
+const info = await sas.business("550e8400-e29b-41d4-a716-446655440001");
+await sas.suspendBusiness("550e8400-…", "No pago");        // corte por tu código/UUID
+await sas.resumeBusiness("550e8400-…");                    // reanudación
+
+// Bulk upsert: empuja TU lista de negocios (clave = externalId, tu UUID/ULID)
+const result = await sas.syncBusinesses([
+  { externalId: "550e8400-e29b-41d4-a716-446655440001",
+    businessName: "Ferretería El Tornillo S.A.",
+    rucOrCedula: "1712345678001",
+    address: "Av. República E7-12", postalCode: "170135", city: "Quito" },
+]);
+console.log(result.created, result.updated, result.errors); // idempotente: re-enviar → updated
+```
+
+Y responder al webhook de la plataforma:
+
+```ts
+// event.event === "businesses.sync_requested"  →  push la lista
+await sas.syncBusinesses(await loadMyBusinessList());
 ```
 
 ## Webhooks firmados
@@ -133,7 +150,7 @@ await sas.resumeBusiness("NEG-1042");                     // reanudación
 import { verifyWebhook } from "sas-connect";
 
 // ¡El body debe llegar CRUDO (sin parsear)!
-app.post("/webhooks/sas", express.raw({ type: "*" }), (req, res) => {
+app.post("/webhooks/sas", express.raw({ type: "*/*" }), (req, res) => {
   const event = verifyWebhook(req.body, req.headers, process.env.SAS_WEBHOOK_SECRET);
   if (!event) return res.sendStatus(401);   // firma inválida o expirada (300 s)
   console.log(event.event, event.data);

@@ -11,6 +11,8 @@ export { activeClient, redirectToSuspension, type ActiveClientOptions } from "./
 export {
   SasError,
   type AccessResult,
+  type BusinessSyncRow,
+  type BusinessSyncResult,
   type SasClientOptions,
   type SasClientInfo,
   type SasClientRecord,

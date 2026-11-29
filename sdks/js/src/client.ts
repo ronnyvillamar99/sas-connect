@@ -2,6 +2,8 @@ import crypto from "crypto";
 import {
   SasError,
   type AccessResult,
+  type BusinessSyncResult,
+  type BusinessSyncRow,
   type SasBusiness,
   type SasBusinessDetail,
   type SasClientInfo,
@@ -107,6 +109,31 @@ export class SasClient {
     return this.request("GET", `/businesses/${encodeURIComponent(identifier)}`);
   }
 
+  /**
+   * Bulk-push YOUR business list to the platform (upsert keyed by
+   * `externalId` — your UUID/ULID/code, ≤128 chars).
+   *
+   * ```ts
+   * await sas.syncBusinesses([
+   *   { externalId: "550e8400-e29b-41d4-a716-446655440000",
+   *     businessName: "Comercial Andes S.A.", rucOrCedula: "1792145876001" },
+   * ]);
+   * ```
+   *
+   * Partial success: rows are validated individually; check `errors[]`.
+   * `prune: true` marks synced-but-absent businesses as inactive.
+   * Max 1000 rows per call — chunk larger lists.
+   */
+  syncBusinesses(
+    businesses: BusinessSyncRow[],
+    options: { prune?: boolean } = {}
+  ): Promise<BusinessSyncResult> {
+    return this.request("POST", "/businesses/sync", {
+      businesses,
+      ...(options.prune !== undefined ? { prune: options.prune } : {}),
+    });
+  }
+
   /** Cut service using YOUR business code (`NEG-1042`), RUC or email. */
   suspendBusiness(identifier: string, reason?: string): Promise<{ ok: boolean; business: unknown; subscription: { id: string; status: string } }> {
     return this.request("POST", `/businesses/${encodeURIComponent(identifier)}/suspend`, { reason });
@@ -168,13 +195,18 @@ export class SasClient {
  * headers from the request. Returns the parsed event or `null` if invalid.
  *
  * ```ts
- * app.post("/webhooks/sas", express.raw({ type: "*" }), (req, res) => {
+ * // The body must arrive RAW — pass express.raw with a wildcard type so
+ * // every content type is captured (e.g. type: "* / *" without the space,
+ * // or simply "application/json" — that's what SAS Platform sends).
+ * app.post("/webhooks/sas", express.raw({ type: "application/json" }), (req, res) => {
  *   const event = verifyWebhook(req.body, req.headers, process.env.SAS_WEBHOOK_SECRET);
  *   if (!event) return res.sendStatus(401);
  *   // …handle event.event / event.data
  *   res.sendStatus(200);
  * });
  * ```
+ * Note: never use `express.json()` before this route — parsing destroys the
+ * raw bytes the signature is computed over.
  */
 export function verifyWebhook(
   rawBody: string | Buffer,

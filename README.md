@@ -68,7 +68,7 @@ const { SasClient, verifyWebhook, activeClient } = require("sas-connect");
 const sas = new SasClient({ apiKey: process.env.SAS_API_KEY });
 
 const app = express();
-app.post("/webhooks/sas", express.raw({ type: "*" }), (req, res) => {
+app.post("/webhooks/sas", express.raw({ type: "*/*" }), (req, res) => {
   const event = verifyWebhook(req, process.env.SAS_WEBHOOK_SECRET);
   if (!event) return res.sendStatus(401);
   console.log("Evento SAS:", event.event, event.data);

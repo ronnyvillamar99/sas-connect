@@ -17,7 +17,7 @@ const sas = new SasClient({
 });
 
 // Webhook receiver — body must arrive RAW for signature verification
-app.post("/webhooks/sas", express.raw({ type: "*" }), (req, res) => {
+app.post("/webhooks/sas", express.raw({ type: "*/*" }), (req, res) => {
   const event = verifyWebhook(req.body, req.headers, process.env.SAS_WEBHOOK_SECRET);
   if (!event) return res.sendStatus(401);
   console.log(`[webhook] ${event.event}`, event.data);

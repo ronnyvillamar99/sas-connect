@@ -95,6 +95,35 @@ export interface SasBusiness {
   accessReason: string;
 }
 
+/** One row for `sas.syncBusinesses()` — your business list, keyed by YOUR id. */
+export interface BusinessSyncRow {
+  /** Your primary key: UUID (`550e8400-e29b-41d4-a716-446655440000`), ULID, prefixed id… ≤128 chars. */
+  externalId: string;
+  businessName: string;
+  /** Unique per client. */
+  rucOrCedula: string;
+  tradeName?: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+  postalCode?: string;
+  city?: string;
+  country?: string;
+  notes?: string;
+  status?: "active" | "inactive";
+}
+
+export interface BusinessSyncResult {
+  ok: boolean;
+  received: number;
+  valid: number;
+  created: number;
+  updated: number;
+  pruned: number;
+  errors: Array<{ index: number; externalId?: string; message: string }>;
+  totalErrors: number;
+}
+
 export interface SasBusinessDetail {
   business: {
     businessId: string | null;
