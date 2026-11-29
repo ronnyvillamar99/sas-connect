@@ -119,6 +119,30 @@ const routes: Route[] = [
     send(res, 200, await platform.client(params.identifier));
   }),
 
+  // ── Businesses (negocios): list + detail + cut/restore by your code ────
+  route("GET", "/v1/businesses", async (req, res) => {
+    const url = new URL(req.url ?? "/", "http://localhost");
+    send(
+      res,
+      200,
+      await platform.businesses({
+        search: url.searchParams.get("search") ?? undefined,
+        status: url.searchParams.get("status") ?? undefined,
+      })
+    );
+  }),
+  route("GET", "/v1/businesses/:identifier", async (_req, res, params) => {
+    send(res, 200, await platform.business(params.identifier));
+  }),
+  route("POST", "/v1/businesses/:identifier/suspend", async (req, res, params) => {
+    const body = await readJson(req);
+    const reason = typeof body.reason === "string" ? body.reason : "Requested via SAS Agent";
+    send(res, 200, await platform.suspendBusiness(params.identifier, reason));
+  }),
+  route("POST", "/v1/businesses/:identifier/resume", async (_req, res, params) => {
+    send(res, 200, await platform.resumeBusiness(params.identifier));
+  }),
+
   // ── Access check (the core call) ──────────────────────────────────────
   route("POST", "/v1/access", async (req, res) => {
     const body = await readJson(req);

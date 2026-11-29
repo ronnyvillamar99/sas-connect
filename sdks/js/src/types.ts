@@ -54,6 +54,7 @@ export interface SasClientRecord {
   businessName: string;
   rucOrCedula: string;
   email?: string;
+  externalId?: string | null;
   subscriptionId: string;
   plan: string | null;
   planCode: string | null;
@@ -63,6 +64,64 @@ export interface SasClientRecord {
   subscriptionStatus: string;
   nextInvoiceDate: string;
   access: boolean;
+}
+
+/** One business (negocio) of YOUR application with all the IDs you need. */
+export interface SasBusiness {
+  /** Your application's code for this business (e.g. `NEG-1042`). `null` if unset. */
+  businessId: string | null;
+  /** SAS internal client id. */
+  clientId: string;
+  /** Direct target for suspend/resume (also reachable via `businessId`). */
+  subscriptionId: string;
+  businessName: string;
+  rucOrCedula: string;
+  email?: string | null;
+  address?: string | null;
+  postalCode?: string | null;
+  city?: string | null;
+  clientStatus: string;
+  plan: string | null;
+  planCode: string | null;
+  price: number | null;
+  currency: string | null;
+  billingCycle: string | null;
+  graceDays: number | null;
+  subscriptionStatus: string;
+  nextInvoiceDate: string;
+  startDate: string;
+  billingDay: number;
+  access: boolean;
+  accessReason: string;
+}
+
+export interface SasBusinessDetail {
+  business: {
+    businessId: string | null;
+    clientId: string;
+    businessName: string;
+    tradeName?: string | null;
+    rucOrCedula: string;
+    email?: string | null;
+    phone?: string | null;
+    address: string;
+    postalCode: string;
+    city?: string | null;
+    country?: string | null;
+    status: string;
+  };
+  subscriptions: Array<{
+    subscriptionId: string;
+    plan: string;
+    planCode: string;
+    price: number;
+    currency: string;
+    status: string;
+    startDate: string;
+    nextInvoiceDate: string;
+    access: AccessResult;
+  }>;
+  invoices: Array<Record<string, unknown>>;
 }
 
 export interface SasEvent {

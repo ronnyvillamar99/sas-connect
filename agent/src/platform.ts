@@ -102,6 +102,16 @@ export class PlatformClient {
     return this.call<{ items: unknown[]; total: number }>("GET", "/clients", undefined, { search });
   }
 
+  /** Businesses (negocios) of this application with their IDs. */
+  businesses(query: { search?: string; status?: string } = {}) {
+    return this.call<{ items: unknown[]; total: number }>("GET", "/businesses", undefined, query);
+  }
+
+  /** One business profile by business code / RUC / email / SAS id. */
+  business(identifier: string) {
+    return this.call<Record<string, unknown>>("GET", `/businesses/${encodeURIComponent(identifier)}`);
+  }
+
   client(identifier: string) {
     return this.call<Record<string, unknown>>("GET", `/clients/${encodeURIComponent(identifier)}`);
   }
@@ -122,6 +132,22 @@ export class PlatformClient {
     return this.call<{ ok: boolean; subscription: { id: string; status: string } }>(
       "POST",
       `/subscriptions/${subscriptionId}/resume`
+    );
+  }
+
+  /** Cut/restore by the app's own business code (e.g. `NEG-1042`). */
+  suspendBusiness(identifier: string, reason?: string) {
+    return this.call<{ ok: boolean; business: unknown; subscription: { id: string; status: string } }>(
+      "POST",
+      `/businesses/${encodeURIComponent(identifier)}/suspend`,
+      { reason }
+    );
+  }
+
+  resumeBusiness(identifier: string) {
+    return this.call<{ ok: boolean; business: unknown; subscription: { id: string; status: string } }>(
+      "POST",
+      `/businesses/${encodeURIComponent(identifier)}/resume`
     );
   }
 

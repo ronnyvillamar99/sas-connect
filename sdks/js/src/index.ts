@@ -7,13 +7,15 @@
  */
 export { SasClient } from "./client";
 export { verifyWebhook } from "./client";
-export { activeClient, type ActiveClientOptions } from "./middleware";
+export { activeClient, redirectToSuspension, type ActiveClientOptions } from "./middleware";
 export {
   SasError,
   type AccessResult,
   type SasClientOptions,
   type SasClientInfo,
   type SasClientRecord,
+  type SasBusiness,
+  type SasBusinessDetail,
   type SasPlan,
   type SasEvent,
 } from "./types";

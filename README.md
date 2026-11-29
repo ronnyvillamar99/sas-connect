@@ -43,9 +43,16 @@ npm run dev          # agente escuchando en http://localhost:4500
 Desde **cualquier** lenguaje:
 
 ```bash
+# Tus negocios con sus IDs
+curl -s http://localhost:4500/v1/businesses
+
+# Acceso / corte usando el código de negocio de tu app
 curl -s http://localhost:4500/v1/access \
   -H "Content-Type: application/json" \
-  -d '{"identifier":"1792145876001"}'
+  -d '{"identifier":"NEG-1042"}'
+
+curl -X POST http://localhost:4500/v1/businesses/NEG-1042/suspend \
+  -H "Content-Type: application/json" -d '{"reason":"No pago"}'
 ```
 
 ### Opción B — SDK JavaScript (Node / Express)

@@ -117,6 +117,38 @@ class SasClient:
         """All clients subscribed to your application."""
         return self._request("GET", "/clients", query={"search": search})
 
+    def businesses(
+        self, search: Optional[str] = None, status: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """List YOUR businesses (negocios) with their IDs.
+
+        One row per business subscribed to this application:
+        ``businessId`` (your code, e.g. ``NEG-1042``), ``subscriptionId``
+        (target for suspend/resume), plan, status and access decision.
+        """
+        return self._request("GET", "/businesses", query={"search": search, "status": status})
+
+    def business(self, identifier: str) -> Dict[str, Any]:
+        """Full profile of ONE business by your code, RUC, email or SAS id:
+        identity + plan + subscription status + recent invoices."""
+        return self._request("GET", f"/businesses/{urllib.parse.quote(identifier)}")
+
+    def suspend_business(
+        self, identifier: str, reason: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """Cut service using YOUR business code (``NEG-1042``), RUC or email."""
+        return self._request(
+            "POST",
+            f"/businesses/{urllib.parse.quote(identifier)}/suspend",
+            {"reason": reason or "Requested by application"},
+        )
+
+    def resume_business(self, identifier: str) -> Dict[str, Any]:
+        """Restore service using YOUR business code."""
+        return self._request(
+            "POST", f"/businesses/{urllib.parse.quote(identifier)}/resume"
+        )
+
     def client(self, identifier: str) -> Dict[str, Any]:
         """One client by id, RUC/CÉDULA or email."""
         return self._request("GET", f"/clients/{urllib.parse.quote(identifier)}")
@@ -124,7 +156,8 @@ class SasClient:
     def check_access(self, identifier: str, plan_code: Optional[str] = None) -> Dict[str, Any]:
         """The core call: should this client have access right now?
 
-        ``identifier`` accepts client id, RUC/CÉDULA or email.
+        ``identifier`` accepts your own business code (``externalId``,
+        e.g. ``NEG-1042``), client id, RUC/CÉDULA or email.
         Returns a dict with ``allowed``, ``status``, ``reason``,
         ``daysUntilSuspension``, ``nextInvoiceDate``, etc.
         """
@@ -215,6 +248,36 @@ class SasAgentClient:
 
     def health(self) -> Dict[str, Any]:
         return self._request("GET", "/health")
+
+    def businesses(
+        self, search: Optional[str] = None, status: Optional[str] = None
+    ) -> Dict[str, Any]:
+        path = "/v1/businesses"
+        params = []
+        if search:
+            params.append(f"search={urllib.parse.quote(search)}")
+        if status:
+            params.append(f"status={urllib.parse.quote(status)}")
+        if params:
+            path += "?" + "&".join(params)
+        return self._request("GET", path)
+
+    def business(self, identifier: str) -> Dict[str, Any]:
+        return self._request("GET", f"/v1/businesses/{urllib.parse.quote(identifier)}")
+
+    def suspend_business(
+        self, identifier: str, reason: Optional[str] = None
+    ) -> Dict[str, Any]:
+        return self._request(
+            "POST",
+            f"/v1/businesses/{urllib.parse.quote(identifier)}/suspend",
+            {"reason": reason or "Requested by application"},
+        )
+
+    def resume_business(self, identifier: str) -> Dict[str, Any]:
+        return self._request(
+            "POST", f"/v1/businesses/{urllib.parse.quote(identifier)}/resume"
+        )
 
     def check_access(self, identifier: str, plan_code: Optional[str] = None) -> Dict[str, Any]:
         body: Dict[str, Any] = {"identifier": identifier}

@@ -85,18 +85,41 @@ if not agent.has_access("1792145876001"):
 
 | Método | Descripción |
 |---|---|
-| `check_access(identifier, plan_code=None)` | Decisión completa (`allowed`, `status`, `daysUntilSuspension`…) |
+| `check_access(identifier, plan_code=None)` | Decisión completa (`allowed`, `status`, `daysUntilSuspension`…). Acepta tu código de negocio `NEG-1042`, RUC, email o id |
 | `has_access(identifier)` | Solo `True`/`False` |
+| `businesses(search=None, status=None)` | **Tus negocios** con `businessId`, `subscriptionId`, plan, estado y acceso |
+| `business(identifier)` | Perfil de un negocio: identidad + plan + suscripciones + facturas |
+| `suspend_business(identifier, reason=None)` | **Corte por tu código de negocio** |
+| `resume_business(identifier)` | Reanudación por tu código |
 | `client(identifier)` | Ficha del cliente + suscripciones + facturas |
 | `clients(search=None)` | Clientes suscritos a tu app |
 | `plans()` | Planes publicados por tu app |
-| `suspend(subscription_id, reason=None)` | **Corte** de servicio |
-| `resume(subscription_id)` | Reanuda servicio |
+| `suspend(subscription_id, reason=None)` | Corte por `subscriptionId` |
+| `resume(subscription_id)` | Reanudación por `subscriptionId` |
 | `heartbeat(metrics=None)` | Métricas al panel de monitoreo |
 | `send_event(type, ...)` | Evento al feed de actividad |
 | `verify_webhook(raw_body, headers, secret)` | Verificación HMAC-SHA256 (módulo) |
 
+Los mismos métodos `businesses` / `business` / `suspend_business` /
+`resume_business` existen también en **`SasAgentClient`** (usan el agente
+local en el puerto 4500).
+
 Errores: `SasError` con `.status`, `.code`, `.details`.
+
+### Ejemplo: comprobación por código + redirect (Flask)
+
+```python
+from flask import redirect, request
+
+@app.get("/cliente")
+def cliente():
+    codigo = request.args.get("negocio", "")
+    access = sas.check_access(codigo)
+    if not access["allowed"]:
+        # tu portal de pagos / página de suspensión, con retorno
+        return redirect(f"/suspendido?business={access.get('clientId','')}&return={request.full_path}")
+    return f"Hola {access['clientName']} — plan {access['plan']}"
+```
 
 ## Tests
 

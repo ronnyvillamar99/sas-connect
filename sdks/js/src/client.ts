@@ -2,6 +2,8 @@ import crypto from "crypto";
 import {
   SasError,
   type AccessResult,
+  type SasBusiness,
+  type SasBusinessDetail,
   type SasClientInfo,
   type SasClientOptions,
   type SasClientRecord,
@@ -88,6 +90,33 @@ export class SasClient {
     return this.request("GET", "/clients", undefined, { search });
   }
 
+  /**
+   * List YOUR businesses (negocios) with their IDs — one row per business
+   * subscribed to this application: `businessId` (your code, e.g. `NEG-1042`),
+   * `subscriptionId` (target for suspend/resume), plan, status and access.
+   */
+  businesses(options: { search?: string; status?: string } = {}): Promise<{ items: SasBusiness[]; total: number }> {
+    return this.request("GET", "/businesses", undefined, { search: options.search, status: options.status });
+  }
+
+  /**
+   * Full profile of ONE business: identity, plan, subscription status and
+   * recent invoices. `identifier` = your business code, RUC, email or SAS id.
+   */
+  business(identifier: string): Promise<SasBusinessDetail> {
+    return this.request("GET", `/businesses/${encodeURIComponent(identifier)}`);
+  }
+
+  /** Cut service using YOUR business code (`NEG-1042`), RUC or email. */
+  suspendBusiness(identifier: string, reason?: string): Promise<{ ok: boolean; business: unknown; subscription: { id: string; status: string } }> {
+    return this.request("POST", `/businesses/${encodeURIComponent(identifier)}/suspend`, { reason });
+  }
+
+  /** Restore service using YOUR business code. */
+  resumeBusiness(identifier: string): Promise<{ ok: boolean; business: unknown; subscription: { id: string; status: string } }> {
+    return this.request("POST", `/businesses/${encodeURIComponent(identifier)}/resume`);
+  }
+
   /** One client by id, RUC/CÉDULA or email. */
   client(identifier: string): Promise<{
     client: SasClientInfo;
@@ -99,7 +128,8 @@ export class SasClient {
 
   /**
    * The core call: should this client have access right now?
-   * Accepts client id, RUC/CÉDULA or email.
+   * Accepts client id, RUC/CÉDULA, email or your own business code
+   * (`externalId`, e.g. `NEG-1042`).
    */
   checkAccess(identifier: string, planCode?: string): Promise<AccessResult> {
     return this.request("POST", "/access", { identifier, planCode });

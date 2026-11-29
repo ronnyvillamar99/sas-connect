@@ -36,10 +36,14 @@ if (!access.allowed) {
 
 | Método | Descripción |
 |---|---|
-| `checkAccess(id, planCode?)` | Decisión completa de acceso |
+| `checkAccess(id, planCode?)` | Decisión completa de acceso (acepta tu código `NEG-…`) |
+| `businesses({search?, status?})` | **Tus negocios** con `businessId`, `subscriptionId`, plan y estado |
+| `business(id)` | Perfil de un negocio: identidad, plan, suscripciones, facturas |
+| `suspendBusiness(id, reason?)` | **Corte por tu código de negocio** |
+| `resumeBusiness(id)` | Reanudación por tu código |
 | `client(id)` / `clients(search?)` | Ficha y lista de clientes |
 | `plans()` | Planes de tu app |
-| `suspend(subId, reason?)` / `resume(subId)` | **Corte** / reanudación |
+| `suspend(subId, reason?)` / `resume(subId)` | Corte / reanudación por `subscriptionId` |
 | `heartbeat(metrics?)` | Métricas al panel de monitoreo |
 | `sendEvent({...})` | Evento al feed de actividad |
 | `me()` | Info + salud (test de conectividad) |
@@ -47,7 +51,12 @@ if (!access.allowed) {
 Errores: `SasError` con `.status`, `.code`, `.details`. Si la plataforma no responde →
 `SasError(503, "platform_unreachable")` (decide tú si fallas open o closed).
 
-## Middleware de Express
+## Middleware Express
+
+El middleware identifica el negocio por **tu código** (`externalId`, ej.
+`NEG-1042`), RUC, email o id SAS, y admite dos modos de denegación:
+
+### Modo API (JSON 402)
 
 ```ts
 import express from "express";
@@ -56,10 +65,10 @@ import { SasClient, activeClient } from "sas-connect";
 const sas = new SasClient({ apiKey: process.env.SAS_API_KEY! });
 const app = express();
 
-// El identificador puede venir por header (default), query, param o tu función:
+// ?negocio=NEG-1042  (header, param, cookie o tu extractor también valen)
 app.get(
   "/api/reportes",
-  activeClient(sas, { source: "header", headerName: "x-client-id" }),
+  activeClient(sas, { source: "query", queryName: "negocio" }),
   (req, res) => {
     // req.sasAccess = { allowed, clientName, plan, status, ... }
     res.json({ ok: true, client: req.sasAccess!.clientName });
@@ -67,10 +76,56 @@ app.get(
 );
 ```
 
-- Sin identificador → `400 missing_client`
+- Sin identificador → `400 missing_client` (o pasa con `optional: true`)
 - Sin servicio → `402` con `{ error: { code, message, access } }` (personalizable con
   `deniedStatus` / `deniedBody`)
 - En éxito → `req.sasAccess` contiene la decisión
+
+### Modo browser / captive portal (**redirect si está suspendido**)
+
+```ts
+app.get(
+  "/cliente/*",
+  activeClient(sas, {
+    source: "query",
+    queryName: "negocio",              // ?negocio=NEG-1042
+    redirect: "/portal/suspendido",    // 302 cuando no puede acceder
+    // o dinámico: redirect: (access) => `https://pagos.tudominio.com/?c=${access.clientId}`
+  }),
+  handleClientArea
+);
+```
+
+El redirect agrega automáticamente los parámetros de contexto:
+
+```
+/portal/suspendido?status=suspended&reason=…&plan=Nimbus+Pro
+                 &business=<clientId>&days=0
+                 &return=%2Fcliente%2Fpanel          ← a dónde volver
+```
+
+Con eso tu página de suspensiones sabe **qué negocio**, **por qué** y **dónde
+redirigir** cuando el cliente regularice.
+
+También hay un helper suelto para otros frameworks (Fastify, Koa, http puro):
+
+```ts
+import { redirectToSuspension } from "sas-connect";
+
+const url = await redirectToSuspension(sas, req.query.negocio, {
+  redirect: "/portal/suspendido",
+});
+if (url) return res.redirect(url); // null = puede acceder
+```
+
+### Operaciones sobre negocios
+
+```ts
+const { items, total } = await sas.businesses();          // lista con tus IDs
+const info = await sas.business("NEG-1042");              // perfil + plan + facturas
+await sas.suspendBusiness("NEG-1042", "No pago");         // corte por código
+await sas.resumeBusiness("NEG-1042");                     // reanudación
+```
 
 ## Webhooks firmados
 

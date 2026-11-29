@@ -25,7 +25,7 @@ Webhooks
     print(event["event"], event["data"])
 """
 
-from .client import SasClient, SasError, verify_webhook
+from .client import SasAgentClient, SasClient, SasError, verify_webhook
 
 __version__ = "1.0.0"
-__all__ = ["SasClient", "SasError", "verify_webhook", "__version__"]
+__all__ = ["SasClient", "SasAgentClient", "SasError", "verify_webhook", "__version__"]
